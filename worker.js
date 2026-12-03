@@ -1,5 +1,5 @@
 const scope = self.registration.scope;
-const salt = Uint8Array.from('43391b7a9af7c548befad5fdf5363e23'.match(/../g), x => parseInt(x, 16));
+const salt = Uint8Array.from('918459fb542f62397292371aefb095ef'.match(/../g), x => parseInt(x, 16));
 const crypt = crypto.subtle;
 const db = new Promise((resolve, reject) => {
   const req = indexedDB.open(scope + 'preview', 1);
@@ -33,7 +33,7 @@ self.onmessage = e => e.waitUntil((async()=>{
     const key = await crypt.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
     const files = await manifest(key);
     const until = Date.now()+3600000;
-    await access('readwrite',store=>store.put({key,until},'43391b7a9af7c548befad5fdf5363e23'));
+    await access('readwrite',store=>store.put({key,until},'918459fb542f62397292371aefb095ef'));
     current = {key,until,files};
     await self.clients.claim();
     e.ports[0].postMessage(true);
@@ -43,7 +43,7 @@ self.onfetch = e => {
   if(e.request.method!=='GET'||!e.request.url.startsWith(scope)) return;
   e.respondWith((async()=>{
     if(!current) {
-      const saved = await access('readonly',store=>store.get('43391b7a9af7c548befad5fdf5363e23'));
+      const saved = await access('readonly',store=>store.get('918459fb542f62397292371aefb095ef'));
       if(saved && saved.until>Date.now()) current={...saved,files:await manifest(saved.key)};
     }
     if(!current || current.until<=Date.now()) {

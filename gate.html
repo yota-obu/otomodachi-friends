@@ -7,11 +7,16 @@ const form=document.querySelector('form'),statusText=form.querySelector('[role=s
 form.onsubmit=async event=>{
   event.preventDefault();const button=form.querySelector('button');button.disabled=true;
   try {
-    await navigator.serviceWorker.register(base+'worker.js',{scope:base});
-    const registration=await navigator.serviceWorker.ready;
+    const url=new URL(base+'worker.js?v=918459fb542f62397292371aefb095ef',location.origin).href;
+    const registration=await navigator.serviceWorker.register(url,{scope:base,updateViaCache:'none'});
+    const worker=registration.installing || registration.waiting || registration.active;
+    if(worker.state!=='activated') await new Promise((resolve,reject)=>{
+      const changed=()=>{if(worker.state==='activated') resolve(); else if(worker.state==='redundant') reject(Error());};
+      worker.addEventListener('statechange',changed);changed();
+    });
     const channel=new MessageChannel();
     const reply=new Promise(resolve=>channel.port1.onmessage=e=>resolve(e.data));
-    registration.active.postMessage({password:form.querySelector('input').value},[channel.port2]);
+    worker.postMessage({password:form.querySelector('input').value.trim()},[channel.port2]);
     if(await reply) location.reload();
     else statusText.textContent='パスワードを確認してください。';
   }catch{statusText.textContent='読み込みに失敗しました。再度お試しください。'}

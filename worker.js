@@ -16,13 +16,13 @@ async function access(mode, action) {
   });
 }
 async function decrypt(key, url) {
-  const response = await fetch(new URL(url,scope));
+  const response = await fetch(new URL(url,scope), {cache:'no-store'});
   if (!response.ok) throw Error();
   const bytes = new Uint8Array(await response.arrayBuffer());
   return crypt.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
 }
 async function manifest(key) {
-  return JSON.parse(new TextDecoder().decode(await decrypt(key,'manifest.bin')));
+  return JSON.parse(new TextDecoder().decode(await decrypt(key,'manifest-918459fb542f62397292371aefb095ef.bin')));
 }
 self.oninstall = e => e.waitUntil(self.skipWaiting());
 self.onactivate = e => e.waitUntil(self.clients.claim());
@@ -33,7 +33,7 @@ self.onmessage = e => e.waitUntil((async()=>{
     const key = await crypt.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
     const files = await manifest(key);
     const until = Date.now()+3600000;
-    await access('readwrite',store=>store.put({key,until},'918459fb542f62397292371aefb095ef'));
+    await access('readwrite',store=>store.put({key,until},'918459fb542f62397292371aefb095ef')).catch(()=>{});
     current = {key,until,files};
     await self.clients.claim();
     e.ports[0].postMessage(true);
@@ -43,12 +43,12 @@ self.onfetch = e => {
   if(e.request.method!=='GET'||!e.request.url.startsWith(scope)) return;
   e.respondWith((async()=>{
     if(!current) {
-      const saved = await access('readonly',store=>store.get('918459fb542f62397292371aefb095ef'));
+      const saved = await access('readonly',store=>store.get('918459fb542f62397292371aefb095ef')).catch(()=>null);
       if(saved && saved.until>Date.now()) current={...saved,files:await manifest(saved.key)};
     }
     if(!current || current.until<=Date.now()) {
       current=null;
-      return e.request.mode==='navigate'?fetch(new URL('gate.html',scope)):new Response('',{status:403});
+      return e.request.mode==='navigate'?fetch(new URL('gate.html',scope),{cache:'no-store'}):new Response('',{status:403});
     }
     const path=decodeURIComponent(e.request.url.slice(scope.length).split('?')[0]);
     if(path && !path.endsWith('/') && current.files[path+'/index.html']) return Response.redirect(new URL(path+'/',scope));

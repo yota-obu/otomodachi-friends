@@ -1,5 +1,5 @@
 const scope = self.registration.scope;
-const salt = Uint8Array.from('918459fb542f62397292371aefb095ef'.match(/../g), x => parseInt(x, 16));
+const salt = Uint8Array.from('7a3c161529ae62499ce39238ca295311'.match(/../g), x => parseInt(x, 16));
 const crypt = crypto.subtle;
 const db = new Promise((resolve, reject) => {
   const req = indexedDB.open(scope + 'preview', 1);
@@ -22,7 +22,7 @@ async function decrypt(key, url) {
   return crypt.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
 }
 async function manifest(key) {
-  return JSON.parse(new TextDecoder().decode(await decrypt(key,'manifest-918459fb542f62397292371aefb095ef.bin')));
+  return JSON.parse(new TextDecoder().decode(await decrypt(key,'manifest-7a3c161529ae62499ce39238ca295311.bin')));
 }
 self.oninstall = e => e.waitUntil(self.skipWaiting());
 self.onactivate = e => e.waitUntil(self.clients.claim());
@@ -33,7 +33,7 @@ self.onmessage = e => e.waitUntil((async()=>{
     const key = await crypt.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
     const files = await manifest(key);
     const until = Date.now()+3600000;
-    await access('readwrite',store=>store.put({key,until},'918459fb542f62397292371aefb095ef')).catch(()=>{});
+    await access('readwrite',store=>store.put({key,until},'7a3c161529ae62499ce39238ca295311')).catch(()=>{});
     current = {key,until,files};
     await self.clients.claim();
     e.ports[0].postMessage(true);
@@ -43,7 +43,7 @@ self.onfetch = e => {
   if(e.request.method!=='GET'||!e.request.url.startsWith(scope)) return;
   e.respondWith((async()=>{
     if(!current) {
-      const saved = await access('readonly',store=>store.get('918459fb542f62397292371aefb095ef')).catch(()=>null);
+      const saved = await access('readonly',store=>store.get('7a3c161529ae62499ce39238ca295311')).catch(()=>null);
       if(saved && saved.until>Date.now()) current={...saved,files:await manifest(saved.key)};
     }
     if(!current || current.until<=Date.now()) {

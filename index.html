@@ -7,7 +7,7 @@ const form=document.querySelector('form'),statusText=form.querySelector('[role=s
 form.onsubmit=async event=>{
   event.preventDefault();const button=form.querySelector('button');button.disabled=true;
   try {
-    const url=new URL(base+'worker.js?v=1015ad80f06c6c0a8470f9ef0db64b6c',location.origin).href;
+    const url=new URL(base+'worker.js?v=21efb09d56c3756412dc56dc530d74bf',location.origin).href;
     const registration=await navigator.serviceWorker.register(url,{scope:base,updateViaCache:'none'});
     const worker=registration.installing || registration.waiting || registration.active;
     if(worker.state!=='activated') await new Promise((resolve,reject)=>{
